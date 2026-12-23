@@ -1,0 +1,1 @@
+import{t as e}from"./media-models-CzUBKcav.js";import{r as t}from"./markdown-0_Rcjuht.js";var n=t();function r(){return(0,n.jsx)(e,{modality:`audio`})}export{r as default};

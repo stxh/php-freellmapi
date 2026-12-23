@@ -1,3 +1,8 @@
+.env
+/data
+.shadow
+
+
 # CakePHP 3
 
 /vendor/*

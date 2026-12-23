@@ -1,0 +1,52 @@
+# FreeLLMAPI — Apache front-controller rules (place next to index.php).
+# Works at the web root and under any sub-directory: RewriteBase is not needed
+# because Apache matches the rules relative to this directory.
+
+# The dashboard authenticates with a Bearer token, and Apache under CGI/FastCGI
+# strips the Authorization header before PHP sees it unless it is forwarded
+# explicitly. Without this every authenticated request arrives anonymous.
+CGIPassAuth On
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Real files (assets, favicon, …) are served as-is.
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^ - [L]
+
+    # Real directories are only served when they hold an index file.
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteCond %{REQUEST_FILENAME}/index.php -f
+    RewriteRule ^ - [L]
+
+    # Everything else — API, /v1, SPA deep links — goes to the front controller.
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+# Never expose sources, secrets or the database.
+<FilesMatch "\.(env|sql|log|md|ts)$">
+    Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+    RewriteRule ^(src|data)/ - [F,L]
+</IfModule>
+
+# Precompressed siblings (build:hf) — let the server pick the smallest encoding.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(js|css|svg|html)\.(br|gz)$">
+        Header set Content-Encoding br env=BR_ENCODED
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
